@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MSYUSUFOĞLU - Aile bütçesi ve muhasebe yönetim uygulaması">
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Aile Muhasebesi">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-152.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-72.png">
+    <title>Aile Muhasebesi Programı (MSYUSUFOĞLU)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+    <link rel="stylesheet" href="pwa-styles.css">
+</head>
+<body>
+    <!-- PWA Install Banner -->
+    <div id="installBanner" class="install-banner">
+        <span>📱 Uygulamayı yükleyin!</span>
+        <button id="installBtn">Yükle</button>
+        <button id="closeBanner">✕</button>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1>Aile Muhasebesi Programı (MSYUSUFOĞLU)</h1>
+                <div class="balance-container">
+                    <div>Toplam Bakiye</div>
+                    <div class="balance positive" id="totalBalance">0,00 ₺</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">Genel Bakış</div>
+            <div class="tab" data-tab="income">Gelir</div>
+            <div class="tab" data-tab="expense">Gider</div>
+            <div class="tab" data-tab="budget">Bütçe</div>
+            <div class="tab" data-tab="investments">Yatırımlar</div>
+            <div class="tab" data-tab="payments">Ödemeler</div>
+            <div class="tab" data-tab="materials">Malzeme</div>
+            <div class="tab" data-tab="categories">Kategoriler</div>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div class="tab-content active" id="dashboard">
+            <h2>Genel Bakış</h2>
+            <div class="summary-cards">
+                <div class="card income-card">
+                    <h3>Toplam Gelir</h3>
+                    <div class="amount" id="totalIncome">0,00 ₺</div>
+                </div>
+                <div class="card expense-card">
+                    <h3>Toplam Gider</h3>
+                    <div class="amount" id="totalExpense">0,00 ₺</div>
+                </div>
+                <div class="card balance-card">
+                    <h3>Net Bakiye</h3>
+                    <div class="amount" id="netBalance">0,00 ₺</div>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <div class="quick-action" id="quickIncome"><i>+</i><div>Hızlı Gelir</div></div>
+                <div class="quick-action" id="quickExpense"><i>-</i><div>Hızlı Gider</div></div>
+                <div class="quick-action" id="quickBudget"><i>₺</i><div>Bütçe</div></div>
+                <div class="quick-action" id="quickReport"><i>📊</i><div>Rapor</div></div>
+            </div>
+            <div class="chart-container"><h3>Gelir-Gider Dağılımı</h3><canvas id="financeChart"></canvas></div>
+            <div class="chart-container"><h3>Gelir-Gider Trendi</h3><canvas id="trendChart"></canvas></div>
+        </div>
+        
+        <!-- Income Tab -->
+        <div class="tab-content" id="income">
+            <h2>Gelir İşlemleri</h2>
+            <form id="incomeForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="incomeCategory">Kategori</label><select id="incomeCategory" required><option value="">Seçiniz</option></select></div>
+                    <div class="form-group"><label for="incomeAmount">Tutar (₺)</label><input type="text" id="incomeAmount" placeholder="1.000,00" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="incomeDate">Tarih</label><input type="date" id="incomeDate" required></div>
+                    <div class="form-group"><label for="incomeSource">Kaynak</label><input type="text" id="incomeSource"></div>
+                </div>
+                <div class="form-group"><label for="incomeDescription">Açıklama</label><textarea id="incomeDescription" rows="2"></textarea></div>
+                <button type="submit" class="btn-success">Gelir Ekle</button>
+            </form>
+            <h3>Gelir Geçmişi</h3>
+            <table><thead><tr><th>Tarih</th><th>Kategori</th><th>Kaynak</th><th>Açıklama</th><th>Tutar</th><th>İşlem</th></tr></thead><tbody id="incomeList"></tbody></table>
+        </div>
+        
+        <!-- Expense Tab -->
+        <div class="tab-content" id="expense">
+            <h2>Gider İşlemleri</h2>
+            <form id="expenseForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="expenseCategory">Kategori</label><select id="expenseCategory" required><option value="">Seçiniz</option></select></div>
+                    <div class="form-group"><label for="expenseAmount">Tutar (₺)</label><input type="text" id="expenseAmount" placeholder="1.000,00" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="expenseDate">Tarih</label><input type="date" id="expenseDate" required></div>
+                    <div class="form-group"><label for="expensePayee">Alıcı</label><input type="text" id="expensePayee"></div>
+                </div>
+                <div class="form-group"><label for="expenseDescription">Açıklama</label><textarea id="expenseDescription" rows="2"></textarea></div>
+                <button type="submit" class="btn-success">Gider Ekle</button>
+            </form>
+            <h3>Gider Geçmişi</h3>
+            <table><thead><tr><th>Tarih</th><th>Kategori</th><th>Alıcı</th><th>Açıklama</th><th>Tutar</th><th>İşlem</th></tr></thead><tbody id="expenseList"></tbody></table>
+        </div>
+        
+        <!-- Budget Tab -->
+        <div class="tab-content" id="budget">
+            <h2>Bütçe Planlama</h2>
+            <form id="budgetForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="budgetCategory">Kategori</label><select id="budgetCategory" required><option value="">Seçiniz</option></select></div>
+                    <div class="form-group"><label for="budgetAmount">Bütçe (₺)</label><input type="text" id="budgetAmount" placeholder="1.000,00" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="budgetPeriod">Dönem</label><select id="budgetPeriod"><option value="monthly">Aylık</option><option value="yearly">Yıllık</option></select></div>
+                    <div class="form-group"><label for="budgetStartDate">Başlangıç</label><input type="date" id="budgetStartDate" required></div>
+                </div>
+                <button type="submit" class="btn-success">Bütçe Ekle</button>
+            </form>
+            <h3>Bütçe Durumu</h3>
+            <table><thead><tr><th>Kategori</th><th>Bütçe</th><th>Harcama</th><th>Kalan</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="budgetList"></tbody></table>
+        </div>
+        
+        <!-- Investments Tab -->
+        <div class="tab-content" id="investments">
+            <h2>Yatırım Takibi</h2>
+            <form id="investmentForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="investmentType">Tür</label><select id="investmentType" required><option value="">Seçiniz</option><option value="stock">Hisse</option><option value="bond">Tahvil</option><option value="fund">Fon</option><option value="crypto">Kripto</option><option value="real-estate">Gayrimenkul</option><option value="other">Diğer</option></select></div>
+                    <div class="form-group"><label for="investmentName">Ad</label><input type="text" id="investmentName" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="investmentAmount">Tutar (₺)</label><input type="text" id="investmentAmount" placeholder="1.000,00" required></div>
+                    <div class="form-group"><label for="investmentDate">Tarih</label><input type="date" id="investmentDate" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="investmentReturn">Getiri (%)</label><input type="number" id="investmentReturn" step="0.01"></div>
+                    <div class="form-group"><label for="investmentRisk">Risk</label><select id="investmentRisk"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option></select></div>
+                </div>
+                <button type="submit" class="btn-success">Yatırım Ekle</button>
+            </form>
+            <h3>Portföy</h3>
+            <table><thead><tr><th>Tür</th><th>Ad</th><th>Tutar</th><th>Tarih</th><th>Getiri</th><th>Değer</th><th>İşlem</th></tr></thead><tbody id="investmentList"></tbody></table>
+        </div>
+        
+        <!-- Payments Tab -->
+        <div class="tab-content" id="payments">
+            <h2>Ödeme Takibi</h2>
+            <form id="paymentForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="paymentType">Tür</label><select id="paymentType" required><option value="">Seçiniz</option><option value="bill">Fatura</option><option value="loan">Kredi</option><option value="credit-card">Kredi Kartı</option><option value="subscription">Abonelik</option><option value="other">Diğer</option></select></div>
+                    <div class="form-group"><label for="paymentDescription">Açıklama</label><input type="text" id="paymentDescription" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="paymentAmount">Tutar (₺)</label><input type="text" id="paymentAmount" placeholder="1.000,00" required></div>
+                    <div class="form-group"><label for="paymentDueDate">Son Tarih</label><input type="date" id="paymentDueDate" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="paymentStatus">Durum</label><select id="paymentStatus"><option value="pending">Bekliyor</option><option value="paid">Ödendi</option><option value="overdue">Gecikmiş</option></select></div>
+                    <div class="form-group"><label for="paymentMethod">Yöntem</label><select id="paymentMethod"><option value="cash">Nakit</option><option value="credit-card">Kredi Kartı</option><option value="bank-transfer">Banka</option><option value="other">Diğer</option></select></div>
+                </div>
+                <button type="submit" class="btn-success">Ödeme Ekle</button>
+            </form>
+            <h3>Ödemeler</h3>
+            <table><thead><tr><th>Açıklama</th><th>Tür</th><th>Tutar</th><th>Son Tarih</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="paymentList"></tbody></table>
+        </div>
+        
+        <!-- Materials Tab -->
+        <div class="tab-content" id="materials">
+            <h2>Malzeme Takibi</h2>
+            <form id="materialForm">
+                <div class="form-row">
+                    <div class="form-group"><label for="materialCategory">Kategori</label><select id="materialCategory" required><option value="">Seçiniz</option></select></div>
+                    <div class="form-group"><label for="materialName">Ad</label><input type="text" id="materialName" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="materialQuantity">Miktar</label><input type="number" id="materialQuantity" min="1" required></div>
+                    <div class="form-group"><label for="materialUnit">Birim</label><select id="materialUnit"><option value="piece">Adet</option><option value="kg">kg</option><option value="liter">Litre</option><option value="pack">Paket</option><option value="other">Diğer</option></select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="materialCost">Maliyet (₺)</label><input type="text" id="materialCost" placeholder="1.000,00"></div>
+                    <div class="form-group"><label for="materialPurchaseDate">Tarih</label><input type="date" id="materialPurchaseDate"></div>
+                </div>
+                <button type="submit" class="btn-success">Malzeme Ekle</button>
+            </form>
+            <h3>Envanter</h3>
+            <table><thead><tr><th>Kategori</th><th>Ad</th><th>Miktar</th><th>Birim</th><th>Maliyet</th><th>İşlem</th></tr></thead><tbody id="materialList"></tbody></table>
+        </div>
+        
+        <!-- Categories Tab -->
+        <div class="tab-content" id="categories">
+            <h2>Kategori Yönetimi</h2>
+            <div class="form-row">
+                <div class="form-group"><label for="newCategoryType">Tür</label><select id="newCategoryType"><option value="income">Gelir</option><option value="expense">Gider</option><option value="material">Malzeme</option></select></div>
+                <div class="form-group"><label for="newCategoryName">Kategori Adı</label><input type="text" id="newCategoryName" placeholder="Yeni kategori"></div>
+                <div class="form-group"><label>&nbsp;</label><button type="button" id="addCategoryBtn" class="btn-success">Ekle</button></div>
+            </div>
+            <div class="category-management">
+                <h3>Gelir Kategorileri</h3><div class="category-list" id="incomeCategoriesList"></div>
+                <h3>Gider Kategorileri</h3><div class="category-list" id="expenseCategoriesList"></div>
+                <h3>Malzeme Kategorileri</h3><div class="category-list" id="materialCategoriesList"></div>
+            </div>
+        </div>
+        
+        <div class="export-section">
+            <button id="exportBtn" class="btn-warning">Excel'e Aktar</button>
+            <div class="file-input-wrapper">
+                <button class="btn-success">Excel'den Yükle</button>
+                <input type="file" id="importFile" accept=".xlsx,.xls">
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification"></div>
+    <div class="back-to-top" id="backToTop">↑</div>
+    
+    <script src="pwa-app.js"></script>
+</body>
+</html>
